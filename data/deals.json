@@ -32,6 +32,21 @@
     "image": "kaufland-20261126000000-20149831-SK-1020-0000018411.jpg"
   },
   {
+    "id": "billa:e2179608a3:19:hell:99",
+    "store": "billa",
+    "brand": "hell",
+    "product": "Hell, energetický nápoj, viac druhov, 0,5 l",
+    "priceCents": 99,
+    "regularPriceCents": null,
+    "validFrom": "2026-12-02",
+    "validTo": "2026-12-08",
+    "note": "+ záloha za obal",
+    "sourceUrl": "https://www.billa.sk/letaky-a-akcie/aktualny-letak",
+    "firstSeen": "2026-12-02T10:47:22.747Z",
+    "notifiedAt": "2026-12-02T10:47:22.747Z",
+    "image": null
+  },
+  {
     "id": "kaufland:20261203000000.00133356.SK.1020.0000018501",
     "store": "kaufland",
     "brand": "redbull",
