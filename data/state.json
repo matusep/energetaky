@@ -1,16 +1,15 @@
 {
   "billaPdf": "https://view.publitas.com/64070/3577404/pdfs/2d6fcf54-99af-4029-889d-823d20e1a0a5.pdf",
   "lastCheck": {
-    "at": "2026-12-02T10:47:22.747Z",
+    "at": "2026-12-03T15:01:08.625Z",
     "kaufland": {
       "ok": true,
-      "found": 6,
+      "found": 3,
       "added": 0
     },
     "billa": {
       "ok": true,
-      "found": 2,
-      "added": 1
+      "skipped": true
     },
     "lidl": {
       "ok": true,
@@ -21,13 +20,13 @@
       "ok": true,
       "skipped": true
     },
-    "removed": 0,
+    "removed": 2,
     "images": {
       "downloaded": 0,
-      "removed": 0,
+      "removed": 2,
       "failed": 0
     },
-    "notify": "oznámené akcie: 1 z 1",
+    "notify": "nič nové",
     "welcome": "žiadni noví odberatelia"
   },
   "welcomeLists": {
@@ -39,8 +38,6 @@
     "result": "Monster: 1 nových, uvítanie s akciami 0; Red Bull: 1 nových, uvítanie s akciami 1; Hell: 1 nových, uvítanie s akciami 1; Semtex: 1 nových, uvítanie s akciami 0; Zlatá studňa: 1 nových, uvítanie s akciami 0; Caprio: 1 nových, uvítanie s akciami 0"
   },
   "coopPdfs": [
-    "https://www.coop.sk/buxus/docs/IN3526_final_small.pdf",
-    "https://indd.adobe.com/view/publication/49f6dee6-11c5-46e9-908c-e6c2a161790f/1/publication-web-resources/pdf/IN4726_online_interaktivny.pdf",
     "https://indd.adobe.com/view/publication/fadc505f-b69b-4dbc-adcc-af29af46b6c4/1/publication-web-resources/pdf/Untitled-2.pdf",
     "https://indd.adobe.com/view/publication/077b666b-9091-4361-90a1-9489c3e4a761/1/publication-web-resources/pdf/IN4826_online_interaktivny.pdf"
   ],
