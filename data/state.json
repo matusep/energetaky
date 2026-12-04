@@ -1,7 +1,7 @@
 {
   "billaPdf": "https://view.publitas.com/64070/3577404/pdfs/2d6fcf54-99af-4029-889d-823d20e1a0a5.pdf",
   "lastCheck": {
-    "at": "2026-12-03T15:01:08.625Z",
+    "at": "2026-12-04T13:25:56.018Z",
     "kaufland": {
       "ok": true,
       "found": 3,
@@ -20,14 +20,14 @@
       "ok": true,
       "skipped": true
     },
-    "removed": 2,
+    "removed": 0,
     "images": {
       "downloaded": 0,
-      "removed": 2,
+      "removed": 0,
       "failed": 0
     },
     "notify": "nič nové",
-    "welcome": "žiadni noví odberatelia"
+    "welcome": "Monster: 1 nových, uvítanie s akciami 0; Red Bull: 1 nových, uvítanie s akciami 1; Hell: 1 nových, uvítanie s akciami 1; Semtex: 1 nových, uvítanie s akciami 0; Zlatá studňa: 1 nových, uvítanie s akciami 0; Caprio: 1 nových, uvítanie s akciami 0"
   },
   "welcomeLists": {
     "redbull": 6,
