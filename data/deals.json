@@ -45,5 +45,21 @@
     "firstSeen": "2026-12-01T01:54:17.894Z",
     "notifiedAt": "2026-12-01T01:54:17.894Z",
     "image": "kaufland-20261203000000-20214103-SK-1020-0000018501.jpg"
+  },
+  {
+    "id": "kaufland:20261210000000.20860154.SK.1020.0000018770",
+    "store": "kaufland",
+    "brand": "sirup",
+    "product": "CAPRIO plus Sirup s vitamínmi, 0,7 l",
+    "priceCents": 169,
+    "regularPriceCents": 199,
+    "validFrom": "2026-12-10",
+    "validTo": "2026-12-16",
+    "note": "Cena s Kaufland XTRA, s Kaufland Card 0,99 €",
+    "sourceUrl": "https://predajne.kaufland.sk/aktualna-ponuka/letak.html",
+    "imageUrl": "https://kaufland.media.schwarz/is/image/schwarz/20860154_P",
+    "firstSeen": "2026-12-08T01:56:01.472Z",
+    "notifiedAt": "2026-12-08T01:56:01.472Z",
+    "image": "kaufland-20261210000000-20860154-SK-1020-0000018770.jpg"
   }
 ]
