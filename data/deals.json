@@ -1,20 +1,5 @@
 [
   {
-    "id": "billa:e2179608a3:19:hell:99",
-    "store": "billa",
-    "brand": "hell",
-    "product": "Hell, energetický nápoj, viac druhov, 0,5 l",
-    "priceCents": 99,
-    "regularPriceCents": null,
-    "validFrom": "2026-12-02",
-    "validTo": "2026-12-08",
-    "note": "+ záloha za obal",
-    "sourceUrl": "https://www.billa.sk/letaky-a-akcie/aktualny-letak",
-    "firstSeen": "2026-12-02T10:47:22.747Z",
-    "notifiedAt": "2026-12-02T10:47:22.747Z",
-    "image": null
-  },
-  {
     "id": "kaufland:20261203000000.00133356.SK.1020.0000018501",
     "store": "kaufland",
     "brand": "redbull",
@@ -45,6 +30,36 @@
     "firstSeen": "2026-12-01T01:54:17.894Z",
     "notifiedAt": "2026-12-01T01:54:17.894Z",
     "image": "kaufland-20261203000000-20214103-SK-1020-0000018501.jpg"
+  },
+  {
+    "id": "billa:72a7a885cb:19:redbull:129",
+    "store": "billa",
+    "brand": "redbull",
+    "product": "Red Bull, energetický nápoj, rôzne druhy, 0,25 l, cena za 1 ks pri kúpe od 2 ks",
+    "priceCents": 129,
+    "regularPriceCents": 185,
+    "validFrom": "2026-12-09",
+    "validTo": "2026-12-15",
+    "note": "cena pri kúpe od 2 ks, + záloha za obal",
+    "sourceUrl": "https://www.billa.sk/letaky-a-akcie/aktualny-letak",
+    "firstSeen": "2026-12-08T23:30:21.757Z",
+    "notifiedAt": "2026-12-08T23:30:21.757Z",
+    "image": null
+  },
+  {
+    "id": "billa:72a7a885cb:19:sirup:99",
+    "store": "billa",
+    "brand": "sirup",
+    "product": "Caprio, sirup, rôzne druhy, 0,7 l",
+    "priceCents": 99,
+    "regularPriceCents": 199,
+    "validFrom": "2026-12-09",
+    "validTo": "2026-12-15",
+    "note": "",
+    "sourceUrl": "https://www.billa.sk/letaky-a-akcie/aktualny-letak",
+    "firstSeen": "2026-12-08T23:30:21.757Z",
+    "notifiedAt": "2026-12-08T23:30:21.757Z",
+    "image": null
   },
   {
     "id": "kaufland:20261210000000.20860154.SK.1020.0000018770",
