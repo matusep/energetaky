@@ -1,10 +1,10 @@
 {
   "billaPdf": "https://view.publitas.com/64070/3592194/pdfs/d271b334-9e41-49ae-9c36-499c26b115b7.pdf",
   "lastCheck": {
-    "at": "2026-12-09T11:12:18.690Z",
+    "at": "2026-12-10T02:56:58.583Z",
     "kaufland": {
       "ok": true,
-      "found": 5,
+      "found": 2,
       "added": 0
     },
     "billa": {
@@ -20,10 +20,10 @@
       "ok": true,
       "skipped": true
     },
-    "removed": 0,
+    "removed": 2,
     "images": {
       "downloaded": 0,
-      "removed": 0,
+      "removed": 2,
       "failed": 0
     },
     "notify": "nič nové",
@@ -38,8 +38,6 @@
     "result": "Monster: 1 nových, uvítanie s akciami 0; Red Bull: 1 nových, uvítanie s akciami 1; Hell: 1 nových, uvítanie s akciami 1; Semtex: 1 nových, uvítanie s akciami 0; Zlatá studňa: 1 nových, uvítanie s akciami 0; Caprio: 1 nových, uvítanie s akciami 0"
   },
   "coopPdfs": [
-    "https://indd.adobe.com/view/publication/fadc505f-b69b-4dbc-adcc-af29af46b6c4/1/publication-web-resources/pdf/Untitled-2.pdf",
-    "https://indd.adobe.com/view/publication/077b666b-9091-4361-90a1-9489c3e4a761/1/publication-web-resources/pdf/IN4826_online_interaktivny.pdf",
     "https://indd.adobe.com/view/publication/4ebec8b4-19be-42fa-8c89-b6a70260a3e2/1/publication-web-resources/pdf/INXX26_200x270_MUSTRA.pdf",
     "https://indd.adobe.com/view/publication/6636a592-cb42-4a98-86b3-5d3575103f0d/ppra/publication-web-resources/pdf/IN4926_online_interaktivny.pdf"
   ],

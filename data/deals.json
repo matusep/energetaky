@@ -1,37 +1,5 @@
 [
   {
-    "id": "kaufland:20261203000000.00133356.SK.1020.0000018501",
-    "store": "kaufland",
-    "brand": "redbull",
-    "product": "Red Bull Energetický nápoj, 0,355 l",
-    "priceCents": 225,
-    "regularPriceCents": null,
-    "validFrom": "2026-12-03",
-    "validTo": "2026-12-09",
-    "note": "Cena s Kaufland XTRA, s Kaufland Card 1,69 €, + záloha za obal",
-    "sourceUrl": "https://predajne.kaufland.sk/aktualna-ponuka/letak.html",
-    "imageUrl": "https://kaufland.media.schwarz/is/image/schwarz/00133356_P",
-    "firstSeen": "2026-12-01T01:54:17.894Z",
-    "notifiedAt": "2026-12-01T01:54:17.894Z",
-    "image": "kaufland-20261203000000-00133356-SK-1020-0000018501.jpg"
-  },
-  {
-    "id": "kaufland:20261203000000.20214103.SK.1020.0000018501",
-    "store": "kaufland",
-    "brand": "hell",
-    "product": "Hell energy Energetický nápoj, 0,25 l",
-    "priceCents": 69,
-    "regularPriceCents": 85,
-    "validFrom": "2026-12-03",
-    "validTo": "2026-12-09",
-    "note": "+ záloha za obal",
-    "sourceUrl": "https://predajne.kaufland.sk/aktualna-ponuka/letak.html",
-    "imageUrl": "https://kaufland.media.schwarz/is/image/schwarz/5999571050314_SK_P",
-    "firstSeen": "2026-12-01T01:54:17.894Z",
-    "notifiedAt": "2026-12-01T01:54:17.894Z",
-    "image": "kaufland-20261203000000-20214103-SK-1020-0000018501.jpg"
-  },
-  {
     "id": "billa:72a7a885cb:19:redbull:129",
     "store": "billa",
     "brand": "redbull",
