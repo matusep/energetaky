@@ -44,5 +44,21 @@
     "firstSeen": "2026-12-08T01:56:01.472Z",
     "notifiedAt": "2026-12-08T01:56:01.472Z",
     "image": "kaufland-20261210000000-20860154-SK-1020-0000018770.jpg"
+  },
+  {
+    "id": "kaufland:20261217000000.00133361.SK.1020.0000019409",
+    "store": "kaufland",
+    "brand": "redbull",
+    "product": "Red Bull Energetický nápoj, 0,25 l",
+    "priceCents": 99,
+    "regularPriceCents": 155,
+    "validFrom": "2026-12-17",
+    "validTo": "2026-12-24",
+    "note": "+ záloha za obal",
+    "sourceUrl": "https://predajne.kaufland.sk/aktualna-ponuka/letak.html",
+    "imageUrl": "https://kaufland.media.schwarz/is/image/schwarz/00133361_P",
+    "firstSeen": "2026-12-15T10:01:30.871Z",
+    "notifiedAt": "2026-12-15T10:01:30.871Z",
+    "image": "kaufland-20261217000000-00133361-SK-1020-0000019409.jpg"
   }
 ]
