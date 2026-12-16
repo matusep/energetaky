@@ -1,15 +1,16 @@
 {
-  "billaPdf": "https://view.publitas.com/64070/3592194/pdfs/d271b334-9e41-49ae-9c36-499c26b115b7.pdf",
+  "billaPdf": "https://view.publitas.com/64070/3607620/pdfs/6b23ac01-8f4c-4e9f-b9d3-c172c256e723.pdf",
   "lastCheck": {
-    "at": "2026-12-16T05:54:19.739Z",
+    "at": "2026-12-16T21:00:06.442Z",
     "kaufland": {
       "ok": true,
       "found": 4,
       "added": 0
     },
     "billa": {
-      "ok": false,
-      "error": "www.billa.sk odmietol prístup (HTTP 403)"
+      "ok": true,
+      "found": 4,
+      "added": 3
     },
     "lidl": {
       "ok": true,
@@ -20,13 +21,13 @@
       "ok": true,
       "skipped": true
     },
-    "removed": 2,
+    "removed": 0,
     "images": {
       "downloaded": 0,
       "removed": 0,
       "failed": 0
     },
-    "notify": "nič nové",
+    "notify": "oznámené akcie: 3 z 3",
     "welcome": "žiadni noví odberatelia"
   },
   "welcomeLists": {
