@@ -1,7 +1,7 @@
 {
   "billaPdf": "https://view.publitas.com/64070/3607620/pdfs/6b23ac01-8f4c-4e9f-b9d3-c172c256e723.pdf",
   "lastCheck": {
-    "at": "2026-12-18T05:13:17.759Z",
+    "at": "2026-12-18T17:41:03.045Z",
     "kaufland": {
       "ok": true,
       "found": 2,
@@ -18,7 +18,8 @@
     },
     "coop": {
       "ok": true,
-      "skipped": true
+      "found": 0,
+      "added": 0
     },
     "removed": 0,
     "images": {
@@ -39,7 +40,9 @@
   },
   "coopPdfs": [
     "https://indd.adobe.com/view/publication/1cf55ba8-0542-48c3-ac65-f1e276e9df15/1/publication-web-resources/pdf/IN5026_nahratepdf.pdf",
-    "https://indd.adobe.com/view/publication/034ecff1-4ec3-4ebc-ba9c-e8a8a30693e3/lpy9/publication-web-resources/pdf/IN5026_online_interaktivny.pdf"
+    "https://indd.adobe.com/view/publication/034ecff1-4ec3-4ebc-ba9c-e8a8a30693e3/lpy9/publication-web-resources/pdf/IN5026_online_interaktivny.pdf",
+    "https://indd.adobe.com/view/publication/db68eba0-eeb9-439d-9f26-7c188777c6ab/1/publication-web-resources/pdf/IN5126_nahratepdf.pdf",
+    "https://indd.adobe.com/view/publication/6dc52894-079e-4ec8-92e4-b39b2c3586f1/awj2/publication-web-resources/pdf/IN5126_online_interaktivny.pdf"
   ],
   "pdfParser": 4
 }
