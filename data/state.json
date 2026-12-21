@@ -1,15 +1,15 @@
 {
   "billaPdf": "https://view.publitas.com/64070/3607620/pdfs/6b23ac01-8f4c-4e9f-b9d3-c172c256e723.pdf",
   "lastCheck": {
-    "at": "2026-12-21T05:28:38.426Z",
+    "at": "2026-12-21T21:01:32.897Z",
     "kaufland": {
       "ok": true,
       "found": 2,
       "added": 0
     },
     "billa": {
-      "ok": true,
-      "skipped": true
+      "ok": false,
+      "error": "www.billa.sk odmietol prístup (HTTP 403)"
     },
     "lidl": {
       "ok": true,
