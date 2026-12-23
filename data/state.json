@@ -1,11 +1,11 @@
 {
   "billaPdf": "https://view.publitas.com/64070/3607620/pdfs/6b23ac01-8f4c-4e9f-b9d3-c172c256e723.pdf",
   "lastCheck": {
-    "at": "2026-12-23T05:54:16.565Z",
+    "at": "2026-12-23T18:57:51.491Z",
     "kaufland": {
       "ok": true,
       "found": 4,
-      "added": 1
+      "added": 0
     },
     "billa": {
       "ok": true,
@@ -22,11 +22,11 @@
     },
     "removed": 0,
     "images": {
-      "downloaded": 1,
+      "downloaded": 0,
       "removed": 0,
       "failed": 0
     },
-    "notify": "oznámené akcie: 1 z 1",
+    "notify": "nič nové",
     "welcome": "žiadni noví odberatelia"
   },
   "welcomeLists": {
