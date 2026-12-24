@@ -34,8 +34,8 @@
     "hell": 10
   },
   "lastWelcome": {
-    "at": "2026-11-23T20:35:56.090Z",
-    "result": "Monster: 1 nových, uvítanie s akciami 0; Red Bull: 1 nových, uvítanie s akciami 1; Hell: 1 nových, uvítanie s akciami 1; Semtex: 1 nových, uvítanie s akciami 0; Zlatá studňa: 1 nových, uvítanie s akciami 0; Caprio: 1 nových, uvítanie s akciami 0"
+    "at": "2026-12-24T03:43:42.761Z",
+    "result": "chyba – Brevo POST /contacts/attributes/normal/UVITANE: HTTP 522 {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/\",\"title\":\"Error 522: Connection timed out\",\"status\":522,\"detail\":\"Cloudflare could not establish a TCP connection to the origin server. The TCP handshake timed out, which may indicat"
   },
   "coopPdfs": [
     "https://indd.adobe.com/view/publication/db68eba0-eeb9-439d-9f26-7c188777c6ab/1/publication-web-resources/pdf/IN5126_nahratepdf.pdf",
