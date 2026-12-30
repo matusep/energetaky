@@ -1,11 +1,11 @@
 {
   "billaPdf": "https://view.publitas.com/64070/3626886/pdfs/c2e4a788-fbd5-4b3b-b2cb-363b790516de.pdf",
   "lastCheck": {
-    "at": "2026-12-29T19:54:14.015Z",
+    "at": "2026-12-30T06:11:20.905Z",
     "kaufland": {
       "ok": true,
-      "found": 2,
-      "added": 0
+      "found": 3,
+      "added": 1
     },
     "billa": {
       "ok": true,
@@ -18,15 +18,16 @@
     },
     "coop": {
       "ok": true,
-      "skipped": true
+      "found": 0,
+      "added": 0
     },
     "removed": 0,
     "images": {
-      "downloaded": 0,
+      "downloaded": 1,
       "removed": 0,
       "failed": 0
     },
-    "notify": "nič nové",
+    "notify": "oznámené akcie: 1 z 1",
     "welcome": "žiadni noví odberatelia"
   },
   "welcomeLists": {
@@ -39,7 +40,9 @@
   },
   "coopPdfs": [
     "https://indd.adobe.com/view/publication/db68eba0-eeb9-439d-9f26-7c188777c6ab/1/publication-web-resources/pdf/IN5126_nahratepdf.pdf",
-    "https://indd.adobe.com/view/publication/6dc52894-079e-4ec8-92e4-b39b2c3586f1/awj2/publication-web-resources/pdf/IN5126_online_interaktivny.pdf"
+    "https://indd.adobe.com/view/publication/6dc52894-079e-4ec8-92e4-b39b2c3586f1/awj2/publication-web-resources/pdf/IN5126_online_interaktivny.pdf",
+    "https://indd.adobe.com/view/publication/ae009f54-c594-4140-90a0-1e692b97350c/1/publication-web-resources/pdf/IN127_nahratepdf.pdf",
+    "https://indd.adobe.com/view/publication/fee4dd44-3a71-42b8-8e5f-14460b10efbe/1/publication-web-resources/pdf/IN0127_online_interaktivny.pdf"
   ],
   "pdfParser": 4
 }

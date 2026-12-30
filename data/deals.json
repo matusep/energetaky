@@ -44,5 +44,21 @@
     "firstSeen": "2026-12-28T06:14:57.722Z",
     "notifiedAt": "2026-12-28T06:14:57.722Z",
     "image": null
+  },
+  {
+    "id": "kaufland:20270102000000.20605924.SK.1020.0000019393",
+    "store": "kaufland",
+    "brand": "semtex",
+    "product": "Semtex Energetický nápoj, 0,5 l",
+    "priceCents": 99,
+    "regularPriceCents": 179,
+    "validFrom": "2027-01-02",
+    "validTo": "2027-01-06",
+    "note": "+ záloha za obal",
+    "sourceUrl": "https://predajne.kaufland.sk/aktualna-ponuka/letak.html",
+    "imageUrl": "https://kaufland.media.schwarz/is/image/schwarz/8595231216679_SK_P",
+    "firstSeen": "2026-12-30T06:11:20.905Z",
+    "notifiedAt": "2026-12-30T06:11:20.905Z",
+    "image": "kaufland-20270102000000-20605924-SK-1020-0000019393.jpg"
   }
 ]
