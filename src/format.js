@@ -1,3 +1,5 @@
+import { MARKETS } from './markets.js';
+
 export function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -7,8 +9,10 @@ export function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
-export function formatPrice(cents) {
-  return (cents / 100).toLocaleString('sk-SK', { style: 'currency', currency: 'EUR' });
+/** „1,79 €“ alebo pri českom trhu „32,90 Kč“. */
+export function formatPrice(cents, market = 'sk') {
+  const { locale, currency } = MARKETS[market];
+  return (cents / 100).toLocaleString(locale, { style: 'currency', currency });
 }
 
 export function formatDate(iso) {
@@ -19,13 +23,17 @@ export function formatDate(iso) {
 /** „3. 11.“ – krátky dátum bez roka. */
 export const shortDate = (iso) => formatDate(iso).replace(/ \d{4}$/, '');
 
-export const formatDateTime = (iso) =>
-  new Date(iso).toLocaleString('sk-SK', { timeZone: 'Europe/Bratislava', dateStyle: 'short', timeStyle: 'short' });
+export const formatDateTime = (iso, market = 'sk') =>
+  new Date(iso).toLocaleString(MARKETS[market].locale, { timeZone: 'Europe/Bratislava', dateStyle: 'short', timeStyle: 'short' });
 
 export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bratislava' });
 
-/** „v Kauflande“, „v Bille“, „v Lidli“, „v COOP Jednote“ */
-export const storeLocative = (store) => ({ billa: 'Bille', lidl: 'Lidli', coop: 'COOP Jednote' })[store] ?? 'Kauflande';
+const LOCATIVE = {
+  sk: { kaufland: 'Kauflande', billa: 'Bille', lidl: 'Lidli', coop: 'COOP Jednote' },
+  cz: { kaufland: 'Kauflandu', billa: 'Bille', lidl: 'Lidlu', albert: 'Albertu' },
+};
+/** „v Kauflande“, „v Bille“, „v Lidli“, „v COOP Jednote“; po česky „v Kauflandu“, „v Albertu“ */
+export const storeLocative = (store, market = 'sk') => LOCATIVE[market][store];
 
 export function discountPercent(deal) {
   if (!deal.regularPriceCents || deal.regularPriceCents <= deal.priceCents) return null;

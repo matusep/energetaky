@@ -1,22 +1,21 @@
-import { detectProduct } from '../brands.js';
+import { detectBrand, detectProduct } from '../brands.js';
 import { fetchText } from './http.js';
 
 // Verejný prehľad akciových výrobkov (aktuálny a budúci týždeň).
-const PAGES = [
-  'https://predajne.kaufland.sk/aktualna-ponuka/prehlad.html?kloffer-week=current',
-  'https://predajne.kaufland.sk/aktualna-ponuka/prehlad.html?kloffer-week=next',
-];
-export const KAUFLAND_LEAFLET = 'https://predajne.kaufland.sk/aktualna-ponuka/letak.html';
+const SITES = {
+  sk: { overview: 'https://predajne.kaufland.sk/aktualna-ponuka/prehlad.html', leaflet: 'https://predajne.kaufland.sk/aktualna-ponuka/letak.html' },
+  cz: { overview: 'https://prodejny.kaufland.cz/nabidka/prehled.html', leaflet: 'https://prodejny.kaufland.cz/letak.html' },
+};
 
-export async function fetchKaufland() {
+export async function fetchKaufland(market = 'sk') {
   const offers = new Map();
-  for (const url of PAGES) {
-    const { text } = await fetchText(url);
+  for (const week of ['current', 'next']) {
+    const { text } = await fetchText(`${SITES[market].overview}?kloffer-week=${week}`);
     for (const offer of extractOffers(text)) offers.set(offer.offerId, offer);
     await new Promise((r) => setTimeout(r, 3000)); // nezaťažujeme server
   }
   if (!offers.size) throw new Error('Kaufland: na stránke sa nenašli žiadne ponuky – zmenila sa štruktúra stránky?');
-  return [...offers.values()].map(toDeal).filter(Boolean);
+  return [...offers.values()].map((offer) => toDeal(offer, market)).filter(Boolean);
 }
 
 /** Každá ponuka je v stránke ako JSON objekt začínajúci {"offerId": … – vyberieme ich počítaním zátvoriek. */
@@ -54,10 +53,11 @@ export function extractOffers(html) {
 
 const toCents = (s) => (s ? Math.round(Number(String(s).replace(/\s/g, '').replace(',', '.')) * 100) || null : null);
 
-function toDeal(o) {
+export function toDeal(o, market = 'sk') {
+  const czech = market === 'cz';
   // Značku hľadáme len v názve a podnázve, nie v popise (tam býva „vhodné k …“ a pod.).
   const text = `${o.title ?? ''} ${o.subtitle ?? ''} ${o.unit ?? ''}`;
-  const brand = detectProduct(text);
+  const brand = czech ? detectBrand(text) : detectProduct(text); // v Česku sledujeme len energeťáky
   // Nápoj má v názve „energetický nápoj“/„sirup“ alebo objem v litroch – tak vylúčime hračky „Monster Truck“ a pod.
   if (!brand || !/energ|nápoj|sirup|\d\s*(ml|l)\b/i.test(text)) return null;
   if (!o.dateFrom || !o.dateTo || typeof o.price !== 'number') return null;
@@ -65,20 +65,21 @@ function toDeal(o) {
   const notes = [];
   const priceNote = String(o.detailTitle ?? '').split('\n')[0];
   if (/kaufland (card|xtra)/i.test(priceNote)) notes.push(priceNote);
-  if (o.loyaltyDiscount > 0 && o.loyaltyFormattedPrice) notes.push(`s Kaufland Card ${o.loyaltyFormattedPrice} €`);
+  if (o.loyaltyDiscount > 0 && o.loyaltyFormattedPrice) notes.push(`s Kaufland Card ${o.loyaltyFormattedPrice} ${czech ? 'Kč' : '€'}`);
   if (/záloh/i.test(o.detailDescription ?? '')) notes.push('+ záloha za obal');
 
   return {
-    externalId: `kaufland:${o.offerId}`,
+    externalId: `${czech ? 'cz-' : ''}kaufland:${o.offerId}`,
+    ...(czech && { market }),
     store: 'kaufland',
     brand,
-    product: [`${o.title} ${o.subtitle ?? ''}`.trim(), o.unit].filter(Boolean).join(', ').slice(0, 120),
+    product: [`${o.title} ${o.subtitle ?? ''}`.trim(), o.unit].filter(Boolean).join(', ').replace(/\s*\n\s*/g, ', ').slice(0, 120),
     priceCents: Math.round(o.price * 100),
     regularPriceCents: toCents(o.formattedOldPrice),
     validFrom: o.dateFrom,
     validTo: o.dateTo,
     note: notes.join(', '),
-    sourceUrl: KAUFLAND_LEAFLET,
+    sourceUrl: SITES[market].leaflet,
     imageUrl: o.listImage || o.detailImages?.[0] || null,
   };
 }

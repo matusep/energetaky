@@ -15,7 +15,11 @@
       "hell": 5,
       "semtex": 7,
       "zlatastudna": 8,
-      "caprio": 9
+      "caprio": 9,
+      "cz-monster": 0,
+      "cz-redbull": 0,
+      "cz-hell": 0,
+      "cz-semtex": 0
     }
   },
   "notify": true

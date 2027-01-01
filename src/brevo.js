@@ -1,5 +1,7 @@
 import { config, STORES, brevoApiKey } from './config.js';
-import { LISTS, listKey, productName } from './brands.js';
+import { LISTS, listKey, productKey, productName } from './brands.js';
+import { MARKETS, marketOf } from './markets.js';
+import { TEXTS } from './texts.js';
 import { escapeHtml, formatPrice, shortDate, discountPercent, storeLocative, today } from './format.js';
 
 // Odberatelia sú v Brevo zoznamoch (jeden zoznam = jedna značka). Brevo rieši potvrdenie odberu aj odhlásenie,
@@ -17,22 +19,22 @@ async function brevo(path, { method = 'POST', body } = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-const legalFooter =
-  'Táto služba nie je prepojená so spoločnosťami Monster Energy, Red Bull, HELL ENERGY, Semtex, Zlatá studňa, Caprio, Kaufland, BILLA, Lidl ani COOP Jednota. ' +
-  'Ceny zisťujeme automaticky z letákov a môžu obsahovať chyby – záväzný je leták obchodu. ' +
-  'Energetické nápoje: vysoký obsah kofeínu, nevhodné pre deti, tehotné a dojčiace ženy.';
-
 // E-maily vyzerajú ako stránka, ale sú z tabuliek a vložených štýlov – inak ich Outlook a Gmail rozbijú.
 // Obrázky musia mať plnú adresu na stránke a byť v PNG/JPG (WebP Outlook nezobrazí).
 const FONT = "font-family:'Schibsted Grotesk',Helvetica,Arial,sans-serif";
 const ACCENT = '#e6ff2e';
-const STORE_COLORS = { kaufland: ['#e10915', '#ffffff'], billa: ['#ffe500', '#000000'], lidl: ['#0050aa', '#fff000'], coop: ['#ffffff', '#e2001a'] };
+const STORE_COLORS = { kaufland: ['#e10915', '#ffffff'], billa: ['#ffe500', '#000000'], lidl: ['#0050aa', '#fff000'], coop: ['#ffffff', '#e2001a'], albert: ['#ffffff', '#007abc'] };
 const abs = (path) => `${config.baseUrl}${path}`;
 
+/** V jednom e-maile sú vždy akcie jedného trhu. */
+const textsOf = (deals) => TEXTS[marketOf(deals[0])];
+const price = (deal, cents = deal.priceCents) => formatPrice(cents, marketOf(deal));
+
 function validity(deal) {
+  const t = textsOf([deal]).email;
   return deal.validFrom > today()
-    ? `Od ${shortDate(deal.validFrom)} do ${shortDate(deal.validTo)}`
-    : `Platí do ${shortDate(deal.validTo)}`;
+    ? `${t.from(shortDate(deal.validFrom))} do ${shortDate(deal.validTo)}`
+    : t.valid(shortDate(deal.validTo));
 }
 
 function dealHtml(deal) {
@@ -40,7 +42,7 @@ function dealHtml(deal) {
   const [bg, fg] = STORE_COLORS[deal.store] ?? ['#ffffff', '#000000'];
   const e = escapeHtml;
   // Fotka produktu z obchodu, inak ilustračná plechovka značky.
-  const image = deal.image ? abs(`/img/deals/${deal.image}`) : abs(`/img/email/${listKey(deal)}.png`);
+  const image = deal.image ? abs(`/img/deals/${deal.image}`) : abs(`/img/email/${productKey(deal)}.png`);
   return `
   <tr><td style="padding:0 0 16px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#151517;border-radius:24px">
@@ -60,9 +62,9 @@ function dealHtml(deal) {
       </td></tr>
       <tr><td style="padding:20px 24px 24px;${FONT};color:#f5f5f7">
         <div style="font-size:18px;font-weight:600;line-height:1.3">${e(deal.product)}</div>
-        <div style="padding:10px 0 6px"><span style="font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1">${e(formatPrice(deal.priceCents))}</span>${deal.regularPriceCents ? `&nbsp;&nbsp;<s style="font-size:20px;color:#a1a1aa">${e(formatPrice(deal.regularPriceCents))}</s>` : ''}</div>
+        <div style="padding:10px 0 6px"><span style="font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1">${e(price(deal))}</span>${deal.regularPriceCents ? `&nbsp;&nbsp;<s style="font-size:20px;color:#a1a1aa">${e(price(deal, deal.regularPriceCents))}</s>` : ''}</div>
         ${deal.note ? `<div style="font-size:14px;color:#a1a1aa">${e(deal.note[0].toUpperCase() + deal.note.slice(1))}</div>` : ''}
-        ${deal.sourceUrl ? `<div style="padding-top:12px"><a href="${e(deal.sourceUrl)}" style="color:${ACCENT};font-size:15px;font-weight:700;text-decoration:none">Overiť v letáku →</a></div>` : ''}
+        ${deal.sourceUrl ? `<div style="padding-top:12px"><a href="${e(deal.sourceUrl)}" style="color:${ACCENT};font-size:15px;font-weight:700;text-decoration:none">${e(textsOf([deal]).verify)} →</a></div>` : ''}
       </td></tr>
     </table>
   </td></tr>`;
@@ -70,16 +72,19 @@ function dealHtml(deal) {
 
 export function campaignHtml(heading, deals, intro = '') {
   const e = escapeHtml;
+  const market = marketOf(deals[0]);
+  const t = TEXTS[market].email;
+  const home = abs(market === 'sk' ? '' : MARKETS[market].path);
   // Text, ktorý e-mailové programy ukážu v zozname správ hneď za predmetom.
-  const preview = deals.map((d) => `${productName(d)} za ${formatPrice(d.priceCents)} v ${storeLocative(d.store)}`).join(', ');
+  const preview = deals.map((d) => `${productName(d)} za ${price(d)} v ${storeLocative(d.store, market)}`).join(', ');
   return `<!doctype html>
-<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark"><title>${e(heading)}</title></head>
+<html lang="${MARKETS[market].lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark"><title>${e(heading)}</title></head>
 <body style="margin:0;padding:0;background:#0b0b0c">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0">${e(preview)}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0b0b0c">
     <tr><td align="center" style="padding:0 12px 32px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
-        <tr><td style="padding:0"><a href="${e(config.baseUrl)}"><img src="${e(abs('/img/email/header.jpg'))}" alt="" width="600" style="display:block;width:100%;height:auto;border:0"></a></td></tr>
+        <tr><td style="padding:0"><a href="${e(home)}"><img src="${e(abs('/img/email/header.jpg'))}" alt="" width="600" style="display:block;width:100%;height:auto;border:0"></a></td></tr>
         <tr><td style="background:#000000;padding:24px 24px 28px;${FONT};color:#ffffff">
           <div style="font-size:14px;font-weight:800;color:${ACCENT};padding-bottom:10px">${e(config.siteName)}</div>
           <h1 style="margin:0;font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-1px">${e(heading)}</h1>
@@ -89,11 +94,11 @@ export function campaignHtml(heading, deals, intro = '') {
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${deals.map(dealHtml).join('')}</table>
         </td></tr>
         <tr><td align="center" style="padding:8px 0 28px">
-          <a href="${e(config.baseUrl)}" style="display:inline-block;background:${ACCENT};color:#000000;${FONT};font-size:16px;font-weight:700;text-decoration:none;padding:16px 28px;border-radius:999px">Všetky akcie na stránke →</a>
+          <a href="${e(home)}" style="display:inline-block;background:${ACCENT};color:#000000;${FONT};font-size:16px;font-weight:700;text-decoration:none;padding:16px 28px;border-radius:999px">${e(t.all)}</a>
         </td></tr>
         <tr><td style="${FONT};font-size:12px;line-height:1.6;color:#a1a1aa;padding:0 8px">
-          Tento e-mail dostávaš, lebo si sa prihlásil(a) na odber upozornení na ${e(config.siteName)}.
-          <a href="{{ unsubscribe }}" style="color:#ffffff">Odhlásiť sa</a><br><br>${e(legalFooter)}
+          ${e(t.why(config.siteName))}
+          <a href="{{ unsubscribe }}" style="color:#ffffff">${e(t.unsubscribe)}</a><br><br>${e(t.legal)}
         </td></tr>
       </table>
     </td></tr>
@@ -102,11 +107,9 @@ export function campaignHtml(heading, deals, intro = '') {
 }
 
 function subjectFor(brandName, deals) {
-  if (deals.length === 1) {
-    const d = deals[0];
-    return `⚡ ${brandName} v akcii v ${storeLocative(d.store)}: ${formatPrice(d.priceCents)}`;
-  }
-  return `⚡ ${brandName} v akcii (${deals.length} ${deals.length < 5 ? 'ponuky' : 'ponúk'})`;
+  const t = textsOf(deals).email;
+  const [d] = deals;
+  return deals.length === 1 ? t.subjectOne(brandName, storeLocative(d.store, marketOf(d)), price(d)) : t.subjectMany(brandName, deals.length);
 }
 
 async function sendCampaign({ name, listId, subject, html }) {
@@ -145,7 +148,7 @@ export async function sendDealCampaigns(deals, { dryRun = false } = {}) {
     }
 
     try {
-      await sendCampaign({ name: brandName, listId, subject, html: campaignHtml(`${brandName} je v akcii`, brandDeals) });
+      await sendCampaign({ name: brandName, listId, subject, html: campaignHtml(textsOf(brandDeals).email.heading(brandName), brandDeals) });
       sentIds.push(...brandDeals.map((d) => d.id));
     } catch (err) {
       console.error(`Kampaň pre ${brandName} zlyhala: ${err.message}`);
@@ -178,7 +181,7 @@ async function welcomeListId(brand, brandListId, state) {
   state.welcomeLists ??= {};
   if (state.welcomeLists[brand]) return state.welcomeLists[brand];
   const { folderId } = await brevo(`/contacts/lists/${brandListId}`, { method: 'GET' });
-  const { id } = await brevo('/contacts/lists', { body: { name: `Uvítanie – ${LISTS[brand].name} (automaticky)`, folderId } });
+  const { id } = await brevo('/contacts/lists', { body: { name: `Uvítanie – ${LISTS[brand].name}${LISTS[brand].market === 'cz' ? ' CZ' : ''} (automaticky)`, folderId } });
   state.welcomeLists[brand] = id;
   return id;
 }
@@ -216,13 +219,14 @@ export async function welcomeNewSubscribers(announced, state) {
     for (const [key, contacts] of groups) {
       const deals = announced.filter((d) => key.split('|').includes(d.id));
       if (deals.length) {
+        const t = textsOf(deals).email;
         const tempId = await welcomeListId(brand, listId, state);
         await brevo(`/contacts/lists/${tempId}/contacts/add`, { body: { emails: contacts.map((c) => c.email) } });
         await sendCampaign({
           name: `Uvítanie ${brandName}`,
           listId: tempId,
-          subject: `⚡ Vitaj! ${subjectFor(brandName, deals).slice(2)}`,
-          html: campaignHtml(`Vitaj! ${brandName} je práve v akcii`, deals, 'Ďakujeme za odber. Tieto akcie platia práve teraz – o ďalších ti dáme vedieť hneď, ako sa objavia v letákoch.'),
+          subject: `⚡ ${t.welcome} ${subjectFor(brandName, deals).slice(2)}`,
+          html: campaignHtml(t.welcomeHeading(brandName), deals, t.welcomeIntro),
         });
         sent += contacts.length;
       }

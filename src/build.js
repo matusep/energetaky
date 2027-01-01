@@ -7,6 +7,7 @@ import * as store from './store.js';
 import * as pages from './pages.js';
 import { imageDir } from './images.js';
 import { isSyrup, isTracked } from './brands.js';
+import { marketOf } from './markets.js';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dist = path.join(root, 'dist');
@@ -18,8 +19,10 @@ export function build() {
     .loadDeals()
     .filter((d) => !hidden.has(d.id) && d.validTo >= today() && isTracked(d))
     .sort((a, b) => a.validFrom.localeCompare(b.validFrom) || a.priceCents - b.priceCents);
-  // Energeťáky sú na úvodnej stránke, sirupy (Zlatá studňa, Caprio) na /samo.
-  const deals = all.filter((d) => !isSyrup(d));
+  // Energeťáky sú na úvodnej stránke (české obchody na /cz/), sirupy (Zlatá studňa, Caprio) na /samo.
+  const energy = all.filter((d) => !isSyrup(d));
+  const deals = energy.filter((d) => marketOf(d) === 'sk');
+  const czDeals = energy.filter((d) => marketOf(d) === 'cz');
   const syrups = all.filter(isSyrup);
   const { lastCheck } = store.loadState();
 
@@ -33,6 +36,7 @@ export function build() {
   };
 
   write('index.html', pages.homePage({ deals, lastCheck: lastCheck?.at }));
+  write('cz/index.html', pages.homePage({ deals: czDeals, lastCheck: lastCheck?.at, market: 'cz' }));
   write('samo/index.html', pages.samoPage({ deals: syrups, lastCheck: lastCheck?.at }));
   write('sukromie/index.html', pages.privacyPage());
   write('podmienky/index.html', pages.termsPage());
@@ -43,7 +47,7 @@ export function build() {
   write('404.html', pages.messagePage({ title: 'Stránka neexistuje', text: 'Táto stránka tu nie je. Možno hľadáš aktuálne akcie na úvodnej stránke.' }));
   write('CNAME', `${new URL(config.baseUrl).host}\n`);
 
-  console.log(`Stránka zostavená do dist/ – energeťáky: ${deals.length}, sirupy: ${syrups.length}.`);
+  console.log(`Stránka zostavená do dist/ – energeťáky: ${deals.length}, české: ${czDeals.length}, sirupy: ${syrups.length}.`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) build();

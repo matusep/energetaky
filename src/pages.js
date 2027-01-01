@@ -1,8 +1,9 @@
 import { config, STORES } from './config.js';
-import { BRANDS, SYRUP, SYRUP_BRANDS, listKey, productName } from './brands.js';
+import { BRANDS, SYRUP, SYRUP_BRANDS, listId, productKey, productName } from './brands.js';
+import { MARKETS, marketOf } from './markets.js';
+import { TEXTS } from './texts.js';
 import { escapeHtml as e, formatPrice, formatDate, formatDateTime, shortDate, discountPercent, storeLocative, today } from './format.js';
 
-const HEALTH_NOTE = 'Vysoký obsah kofeínu. Nevhodné pre deti, tehotné a dojčiace ženy.';
 const CONTACT = () =>
   config.contactEmail ? `<a href="mailto:${e(config.contactEmail)}">${e(config.contactEmail)}</a>` : '<em>[doplň kontaktný e-mail]</em>';
 const formOrigin = () => {
@@ -29,37 +30,46 @@ const NAV = [
 ];
 
 /** Čas poslednej kontroly. Bez skriptu dátum a čas, skript z neho urobí „dnes o 14:31“ podľa času návštevníka. */
-const checkedAt = (iso) => `<time datetime="${e(iso)}" data-relative>${e(formatDateTime(iso))}</time>`;
+const checkedAt = (iso, market) => `<time datetime="${e(iso)}" data-relative>${e(formatDateTime(iso, market))}</time>`;
 
 const ARROW = '<svg class="arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const brandNames = (items) => Object.values(items).map((b) => b.name);
 /** „Monster, Red Bull, Hell alebo Semtex“ */
-const orJoin = (names) => `${names.slice(0, -1).join(', ')} alebo ${names.at(-1)}`;
-const ENERGY_NAMES = orJoin(brandNames(BRANDS));
+const wordJoin = (names, word) => `${names.slice(0, -1).join(', ')} ${word} ${names.at(-1)}`;
+const energyNames = (market) => wordJoin(brandNames(BRANDS), TEXTS[market].or);
 
-const DESCRIPTION = `Automaticky sledujeme letáky Kauflandu, Billy, Lidla a COOP Jednoty a pošleme ti e-mail, keď sú ${ENERGY_NAMES} v akcii.`;
+/** Dá sa na danom trhu prihlásiť odber aspoň jednej značky? */
+const hasSignup = (items, market = 'sk') => Boolean(config.brevo.formUrl) && Object.keys(items).some((key) => Number(config.brevo.lists[listId(key, market)]) > 0);
 
-export function layout({ title, body, noindex = false, home = false, samo = false, lastCheck = null, share = DESCRIPTION, path = '/' }) {
-  const fullTitle = title ? `${title} · ${config.siteName}` : `${config.siteName} – je tvoj energeťák v akcii?`;
+/** Vlajky na prepnutie medzi slovenskými a českými obchodmi. Parameter `trh` si zapamätá public/app.js. */
+function marketSwitch(current) {
+  const link = ([key, m]) => `<a href="${m.path}?trh=${key}" lang="${m.lang}"${key === current ? ' aria-current="page"' : ''}><img src="/img/flags/${key}.svg" alt="" width="30" height="20">${e(m.name)}</a>`;
+  return `<nav class="markets" aria-label="${e(TEXTS[current].switcher)}">${Object.entries(MARKETS).map(link).join('')}</nav>`;
+}
+
+export function layout({ title, body, noindex = false, home = false, samo = false, market = 'sk', lastCheck = null, share, path = '/' }) {
+  const t = TEXTS[market];
+  const description = t.description(energyNames(market));
+  const fullTitle = title ? `${title} · ${config.siteName}` : `${config.siteName} – ${t.tagline}`;
   // GitHub Pages nedovoľuje nastaviť hlavičky, preto je bezpečnostná politika v <meta>. Skript je len vlastný (animácie), žiadne cudzie.
   const csp = `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; form-action 'self' ${formOrigin()}; base-uri 'none'`;
   return `<!doctype html>
-<html lang="sk">
+<html lang="${MARKETS[market].lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="${e(csp.trim())}">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>${e(fullTitle)}</title>
-  <meta name="description" content="${e(DESCRIPTION)}">
-  ${noindex ? '<meta name="robots" content="noindex">' : ''}
+  <meta name="description" content="${e(description)}">
+  ${noindex ? '<meta name="robots" content="noindex">' : ''}${home ? Object.values(MARKETS).map((m) => `<link rel="alternate" hreflang="${m.lang}" href="${e(config.baseUrl)}${m.path}">`).join('') : ''}
   <!-- Náhľad pri zdieľaní (Messenger, WhatsApp, Facebook, X). -->
   <meta property="og:type" content="website">
-  <meta property="og:locale" content="sk_SK">
+  <meta property="og:locale" content="${MARKETS[market].ogLocale}">
   <meta property="og:site_name" content="${e(config.siteName)}">
-  <meta property="og:title" content="${e(samo ? 'Je tvoj sirup v akcii?' : home ? 'Je tvoj energeťák v akcii?' : fullTitle)}">
-  <meta property="og:description" content="${e(share)}">
+  <meta property="og:title" content="${e(samo ? 'Je tvoj sirup v akcii?' : home ? t.question : fullTitle)}">
+  <meta property="og:description" content="${e(share ?? description)}">
   <meta property="og:url" content="${e(config.baseUrl)}${e(path)}">
   <meta property="og:image" content="${e(config.baseUrl)}/og.jpg">
   <meta property="og:image:width" content="1200">
@@ -75,7 +85,7 @@ export function layout({ title, body, noindex = false, home = false, samo = fals
 <body>
   ${home || samo ? '' : topbar()}
   <main>${body}</main>
-  ${footer(lastCheck, samo)}
+  ${footer(lastCheck, { samo, market })}
 </body>
 </html>`;
 }
@@ -88,38 +98,41 @@ function topbar() {
   </header>`;
 }
 
-function footer(lastCheck, samo = false) {
-  const base = samo ? '/samo/' : '/';
+function footer(lastCheck, { samo, market }) {
+  const t = TEXTS[market];
+  const f = t.footer;
+  const home = MARKETS[market].path;
+  const base = samo ? '/samo/' : home;
+  const canSignup = samo || hasSignup(BRANDS, market);
+  const license = '<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.sk">CC BY-SA 4.0</a>';
   const credits = PHOTO_CREDITS.map((p) => `<a href="${p.page}">„${e(p.title)}“</a>`).join(', ');
   return `<footer class="footer">
     <div class="footer__top">
-      <a class="footer__name" href="/">${e(config.siteName)}</a>
+      <a class="footer__name" href="${home}">${e(config.siteName)}</a>
       <div class="footer__actions">
-        ${samo
-          ? `<a class="btn" href="/samo/#odber">Chcem upozornenie ${ARROW}</a>`
-          : `<a class="btn" href="/#odber">Chcem upozornenie ${ARROW}</a>`}
+        ${canSignup ? `<a class="btn" href="${base}#odber">${e(t.cta)} ${ARROW}</a>` : ''}
       </div>
     </div>
     <div class="footer__stores">
-      <span>Sledujeme letáky</span>
-      ${Object.entries(STORES).map(([key, name]) => `<img src="/img/stores/${key}.${key === 'coop' ? 'png' : 'svg'}" alt="${e(name)}" height="40" loading="lazy">`).join('')}
+      <span>${e(f.stores)}</span>
+      ${MARKETS[market].stores.map((key) => `<img src="/img/stores/${key}.${key === 'coop' ? 'png' : 'svg'}" alt="${e(STORES[key])}" height="40" loading="lazy">`).join('')}
     </div>
     <div class="footer__grid">
-      <nav class="footer__links" aria-label="Odkazy v pätičke">
-        <a href="${base}#akcie">Aktuálne akcie</a>
-        <a href="${base}#odber">Odber upozornení</a>
-        <a href="/sukromie/">Ochrana súkromia</a>
-        <a href="/podmienky/">Podmienky používania</a>
+      <nav class="footer__links" aria-label="${e(f.nav)}">
+        <a href="${base}#akcie">${e(f.deals)}</a>
+        <a href="${base}#odber">${e(f.signup)}</a>
+        <a href="/sukromie/">${e(f.privacy)}</a>
+        <a href="/podmienky/">${e(f.terms)}</a>
         ${samo
           ? `<a class="footer__samo" href="/">Energeťáky v akcii ${ARROW}</a>`
-          : `<a class="footer__samo" href="/samo/">Zľavy pre Samka ${ARROW}</a>`}
+          : market === 'sk' ? `<a class="footer__samo" href="/samo/">Zľavy pre Samka ${ARROW}</a>` : ''}
         ${config.contactEmail ? `<a href="mailto:${e(config.contactEmail)}">${e(config.contactEmail)}</a>` : ''}
       </nav>
       <div class="footer__legal">
-        <p>Nezávislý neoficiálny projekt. Nie sme prepojení so spoločnosťami Monster Energy Company, Red Bull GmbH, HELL ENERGY Magyarország Kft., Semtex, Zlatá studňa, Caprio, Kaufland, BILLA, Lidl ani COOP Jednota, nie sme nimi sponzorovaní ani schválení. Uvedené názvy sú ochranné známky ich vlastníkov a používame ich len na označenie produktov a obchodov.</p>
-        <p>Ceny zisťujeme automaticky z verejných letákov a môžu obsahovať chyby alebo sa líšiť podľa predajne. Záväzné sú vždy údaje v letáku a na predajni obchodu. ${HEALTH_NOTE}</p>
-        <p>Letáky kontrolujeme dvakrát denne${lastCheck ? `, naposledy ${checkedAt(lastCheck)}` : ''}. Bez cookies a sledovania.</p>
-        <p class="footer__credits">Fotky produktov pochádzajú z verejnej ponuky obchodov a výrobcov. Stena plechoviek v úvode: ${credits}, autor Oto Zapletal, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.sk">CC BY-SA 4.0</a>, Wikimedia Commons, orezané. Písmo Schibsted Grotesk, SIL Open Font License.</p>
+        <p>${e(f.independent)}</p>
+        <p>${e(f.prices)}</p>
+        <p>${e(f.checked)}${lastCheck ? `, ${f.last} ${checkedAt(lastCheck, market)}` : ''}. ${e(f.cookies)}</p>
+        <p class="footer__credits">${f.photos(credits, license)}</p>
       </div>
     </div>
   </footer>`;
@@ -148,27 +161,27 @@ function canSize(product) {
 const DAY = 86_400_000;
 
 /** „Bille, Kauflande a COOP Jednote“ */
-const listJoin = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} a ${items.at(-1)}`);
+const listJoin = (items) => (items.length < 2 ? items.join('') : wordJoin(items, 'a'));
 
 /** Text do pásu obchodu: „Končí zajtra · do 3. 11.“, „Začína 4. 11.“ */
 function when(deal) {
+  const t = TEXTS[marketOf(deal)];
   const now = Date.parse(today());
   if (deal.validFrom > today()) {
     const days = Math.round((Date.parse(deal.validFrom) - now) / DAY);
-    return days === 1 ? 'Začína zajtra' : `Začína ${shortDate(deal.validFrom)}`;
+    return days === 1 ? t.startsTomorrow : t.starts(shortDate(deal.validFrom));
   }
   const days = Math.round((Date.parse(deal.validTo) - now) / DAY);
-  const until = `do ${shortDate(deal.validTo)}`;
-  if (days <= 0) return 'Dnes posledný deň';
-  if (days === 1) return `Končí zajtra · ${until}`;
-  return `Ešte ${days} ${days < 5 ? 'dni' : 'dní'} · ${until}`;
+  const until = t.until(shortDate(deal.validTo));
+  if (days <= 0) return t.today;
+  return `${days === 1 ? t.tomorrow : t.days(days)} · ${until}`;
 }
 
 /** Ilustračný obrázok: plechovka značky, pri sirupe fľaša značky (kľúč: „hell“, „semtex“, „caprio“ …; iný sirup = nakreslená fľaša). */
-function can(key, size) {
+function can(key, size, t) {
   const [file, alt] = key === SYRUP
     ? ['sirup.svg', 'Ilustračný obrázok: fľaša sirupu']
-    : [`${key}.webp`, `${SYRUP_BRANDS[key] ? 'Fľaša' : 'Plechovka'} ${(SYRUP_BRANDS[key] ?? BRANDS[key])?.name ?? ''}`];
+    : [`${key}.webp`, `${SYRUP_BRANDS[key] ? t.bottle : t.can} ${(SYRUP_BRANDS[key] ?? BRANDS[key])?.name ?? ''}`];
   return `<img class="can ${size}" src="/img/cans/${e(file)}" alt="${e(alt)}" width="350" height="900" loading="lazy" decoding="async">`;
 }
 
@@ -177,11 +190,13 @@ const isFavourite = (deal) => /zlat[áa]\s+studň?a/i.test(deal.product);
 const STAR = '<span class="deal__star" title="Zlatá studňa"><svg viewBox="0 0 24 24" width="56" height="56" aria-hidden="true"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7-6.3-3.4-6.3 3.4 1.3-7L1.8 9.2l7.1-.9z" fill="#ffc83d" stroke="#b07800" stroke-width=".8" stroke-linejoin="round"/><path d="M12 4.6l2.2 4.6 4.9.6" fill="none" stroke="#fff2b8" stroke-width="1.2" stroke-linecap="round"/></svg><span class="sr-only">Zlatá studňa</span></span>';
 
 function dealCard(deal, i) {
+  const market = marketOf(deal);
+  const t = TEXTS[market];
   const pct = discountPercent(deal);
   const size = canSize(deal.product);
   const picture = deal.image
     ? `<img class="can can--photo ${size}" src="/img/deals/${e(deal.image)}" alt="${e(deal.product)}" loading="lazy" decoding="async">`
-    : can(listKey(deal), size);
+    : can(productKey(deal), size, t);
   return `
     <article class="deal deal--${e(deal.store)} reveal" data-delay="${i}">
       <header class="deal__where">
@@ -193,31 +208,31 @@ function dealCard(deal, i) {
         ${isFavourite(deal) ? STAR : ''}
         ${picture}
         <span class="deal__floor" aria-hidden="true"></span>
-        ${deal.image ? '' : '<span class="deal__illus">Ilustračný obrázok</span>'}
+        ${deal.image ? '' : `<span class="deal__illus">${e(t.illustration)}</span>`}
       </div>
       <div class="deal__body">
         <h3 class="deal__name">${e(deal.product)}</h3>
         <p class="deal__price">
-          <strong data-count-from="${deal.regularPriceCents ?? ''}" data-count-to="${deal.priceCents}">${e(formatPrice(deal.priceCents))}</strong>
-          ${deal.regularPriceCents ? `<s>${e(formatPrice(deal.regularPriceCents))}</s>` : ''}
+          <strong data-count-from="${deal.regularPriceCents ?? ''}" data-count-to="${deal.priceCents}">${e(formatPrice(deal.priceCents, market))}</strong>
+          ${deal.regularPriceCents ? `<s>${e(formatPrice(deal.regularPriceCents, market))}</s>` : ''}
         </p>
         ${deal.note ? `<p class="deal__note">${e(deal.note[0].toUpperCase() + deal.note.slice(1))}</p>` : ''}
-        ${deal.sourceUrl ? `<a class="deal__link" href="${e(deal.sourceUrl)}" target="_blank" rel="noopener noreferrer nofollow">Overiť v letáku ${ARROW}</a>` : ''}
+        ${deal.sourceUrl ? `<a class="deal__link" href="${e(deal.sourceUrl)}" target="_blank" rel="noopener noreferrer nofollow">${e(t.verify)} ${ARROW}</a>` : ''}
       </div>
     </article>`;
 }
 
 /** Keď nič nie je v akcii, ukážeme, čo sledujeme: tri značky energeťákov alebo sirupy. */
-function brandCard([key, name], i) {
+function brandCard([key, name], i, t) {
   return `
     <article class="deal deal--idle reveal" data-delay="${i}">
       <div class="deal__stage" data-tilt>
-        ${can(key, SYRUP_BRANDS[key] ? 'can--xl' : 'can--m')}
+        ${can(key, SYRUP_BRANDS[key] ? 'can--xl' : 'can--m', t)}
         <span class="deal__floor" aria-hidden="true"></span>
       </div>
       <div class="deal__body">
         <h3 class="deal__name">${e(name)}</h3>
-        <p class="deal__status"><span class="dot"></span>Sledujeme, teraz nie je v akcii</p>
+        <p class="deal__status"><span class="dot"></span>${e(t.idle)}</p>
       </div>
     </article>`;
 }
@@ -226,10 +241,10 @@ const names = (items) => Object.entries(items).map(([key, b]) => [key, b.name]);
 const ENERGY_IDLE = names(BRANDS);
 const SYRUP_IDLE = names(SYRUP_BRANDS);
 
-function deals(list, idle = ENERGY_IDLE, { uniform = false } = {}) {
+function deals(list, idle = ENERGY_IDLE, { uniform = false, market = 'sk' } = {}) {
   // `uniform`: karty majú vždy rovnakú veľkosť, nech je akcií koľko chce (sirupy na /samo).
   const cls = uniform ? ' deals--grid' : list.length === 1 ? ' deals--one' : list.length === 2 ? ' deals--two' : '';
-  return `<div class="deals${cls}">${list.length ? list.map(dealCard).join('') : idle.map(brandCard).join('')}</div>`;
+  return `<div class="deals${cls}">${list.length ? list.map(dealCard).join('') : idle.map((item, i) => brandCard(item, i, TEXTS[market])).join('')}</div>`;
 }
 
 function cheapestLive(list) {
@@ -238,17 +253,18 @@ function cheapestLive(list) {
 }
 
 /** Odpoveď na otázku z nadpisu: [„Áno.“, „Red Bull za 1,00 € v Bille, do 3. 11. 2026.“] */
-function answerParts(list, nothing = 'Napíšeme ti, keď bude.') {
+function answerParts(list, nothing, market = 'sk') {
+  const t = TEXTS[market];
   const cheapest = cheapestLive(list);
   if (cheapest) {
-    return ['Áno.', `${productName(cheapest)} za ${formatPrice(cheapest.priceCents)} v ${storeLocative(cheapest.store)}, do ${formatDate(cheapest.validTo)}.`];
+    return [t.yes, t.yesRest(productName(cheapest), formatPrice(cheapest.priceCents, market), storeLocative(cheapest.store, market), formatDate(cheapest.validTo))];
   }
-  if (list.length) return ['Čoskoro.', `${productName(list[0])} od ${formatDate(list[0].validFrom)} v ${storeLocative(list[0].store)}.`];
-  return ['Teraz nie.', nothing];
+  if (list.length) return [t.soon, t.soonRest(productName(list[0]), formatDate(list[0].validFrom), storeLocative(list[0].store, market))];
+  return [t.no, nothing];
 }
 
-function answer(list, nothing) {
-  const [lead, rest] = answerParts(list, nothing);
+function answer(list, nothing, market) {
+  const [lead, rest] = answerParts(list, nothing, market);
   const until = cheapestLive(list)?.validTo;
   return `<p class="panel__answer"${until ? ` data-valid-to="${e(until)}"` : ''}><strong>${e(lead)}</strong> ${e(rest)}</p>`;
 }
@@ -273,56 +289,59 @@ function wall() {
   return `<div class="wall" aria-hidden="true">${rows.join('')}</div>`;
 }
 
-export function homePage({ deals: list, lastCheck }) {
-  const stores = listJoin([...new Set(list.map((d) => storeLocative(d.store)))]);
-  const count = list.length === 1 ? '1 akcia' : list.length < 5 ? `${list.length} akcie` : `${list.length} akcií`;
+/** Sľub „napíšeme ti“ dáme, len keď sa na dané značky dá prihlásiť odber. */
+const nothingText = (items, market = 'sk') => (hasSignup(items, market) ? TEXTS[market].willWrite : TEXTS[market].checkBack);
+
+/** Úvodná stránka trhu: „/“ slovenské obchody, „/cz/“ české obchody v češtine. */
+export function homePage({ deals: list, lastCheck, market = 'sk' }) {
+  const t = TEXTS[market];
+  const canSignup = hasSignup(BRANDS, market);
+  const nothing = nothingText(BRANDS, market);
+  const stores = listJoin([...new Set(list.map((d) => storeLocative(d.store, market)))]);
+  const faq = [...(canSignup ? t.faqEmail : []), ...t.faq];
 
   return layout({
     home: true,
+    market,
+    path: MARKETS[market].path,
     lastCheck,
-    share: `${answerParts(list).join(' ')} Upozorníme ťa e-mailom, keď je ${ENERGY_NAMES} v akcii v Kauflande, Bille, Lidli alebo COOP Jednote.`,
+    share: t.share(answerParts(list, nothing, market).join(' '), energyNames(market)),
     body: `
   <section class="hero">
     ${wall()}
+    ${marketSwitch(market)}
     <div class="panel">
       <div class="panel__text">
-        <h1>Je tvoj energeťák v akcii?</h1>
-        ${answer(list)}
+        <h1>${e(t.question)}</h1>
+        ${answer(list, nothing, market)}
       </div>
-      <a class="btn btn--paper" href="#odber">Chcem upozornenie</a>
+      ${canSignup ? `<a class="btn btn--paper" href="#odber">${e(t.cta)}</a>` : ''}
     </div>
   </section>
 
   <section class="section" id="akcie">
     <header class="section__head">
-      <h2 data-split>V akcii práve teraz</h2>
-      <p class="live reveal"><span class="dot"></span><span>${list.length ? `${count} v ${e(stores)}` : `${orJoin(brandNames(BRANDS)).replace(' alebo ', ' ani ')} teraz nie sú v akcii`}${lastCheck ? ` · skontrolované ${checkedAt(lastCheck)}` : ''}</span></p>
+      <h2 data-split>${e(t.dealsHeading)}</h2>
+      <p class="live reveal"><span class="dot"></span><span>${e(list.length ? t.dealsCount(list.length, stores) : t.dealsNone(wordJoin(brandNames(BRANDS), t.nor)))}${lastCheck ? ` · ${t.checked} ${checkedAt(lastCheck, market)}` : ''}</span></p>
     </header>
-    ${deals(list)}
+    ${deals(list, ENERGY_IDLE, { market })}
   </section>
 
-  ${signup()}
+  ${signup({ market })}
 
   <section class="section faq" id="otazky">
     <header class="faq__head">
-      <h2 data-split>Časté otázky</h2>
-      <p class="reveal">Nenašiel si odpoveď? Napíš na ${CONTACT()}.</p>
+      <h2 data-split>${e(t.faqHeading)}</h2>
+      <p class="reveal">${t.faqIntro(CONTACT())}</p>
     </header>
     <div class="faq__list">
-      ${faqItem('Koľko e-mailov mi príde?', 'Iba keď nájdeme novú akciu na značky, ktoré si si vybral(a). Zvyčajne nanajvýš pár správ mesačne.', true)}
-      ${faqItem('Čo robíte s mojím e-mailom?', 'Používame ho len na tieto upozornenia. Nikomu ho nepredávame. Podrobnosti sú v <a href="/sukromie/">zásadách ochrany súkromia</a>.')}
-      ${faqItem('Ako sa odhlásim?', 'V každom e-maile je odkaz „Odhlásiť sa“. Jedným klikom sa odhlásiš a už ti nič nepošleme.')}
-      ${faqItem('Odkiaľ beriete ceny?', 'Dvakrát denne automaticky prečítame verejne dostupné letáky a ponuky na stránkach Kauflandu, Billy, Lidla a COOP Jednoty. Program sa môže pomýliť, preto pri každej akcii nájdeš odkaz na overenie v letáku. Záväzná je vždy cena na predajni.')}
-      ${faqItem('Ste oficiálna stránka niektorej značky alebo obchodu?', 'Nie. Sme nezávislý fanúšikovský projekt a so žiadnou z týchto spoločností nie sme prepojení.')}
+      ${faq.map(([question, answerHtml], i) => faqItem(question, answerHtml, i === 0)).join('\n      ')}
     </div>
   </section>`,
   });
 }
 
-// Sľub „napíšeme ti“ dáme, až keď sú zoznamy sirupov v Brevo nastavené.
-const SAMO_NOTHING = Object.keys(SYRUP_BRANDS).some((k) => Number(config.brevo.lists[k]) > 0)
-  ? 'Napíšeme ti, keď bude.'
-  : 'Letáky kontrolujeme dvakrát denne, pozri sa sem znova.';
+const SAMO_NOTHING = nothingText(SYRUP_BRANDS);
 
 /** /samo – zľavy na sirupy Zlatá studňa a Caprio pre Samka. Rovnaký úvod aj odber e-mailom ako na hlavnej stránke. */
 export function samoPage({ deals: list, lastCheck }) {
@@ -364,18 +383,18 @@ function faqItem(question, answerHtml, open = false) {
 }
 
 /** Jedna karta vo výbere odberu. Značka, ktorej zoznam v Brevo ešte nie je nastavený, je vidieť, ale nedá sa zaškrtnúť. */
-function pickCard([key, brand], i, samo) {
-  const listId = Number(config.brevo.lists[key]);
+function pickCard([key, brand], i, market) {
+  const list = Number(config.brevo.lists[listId(key, market)]);
   const img = `<img src="/img/cans/${e(key)}.webp" alt="" width="350" height="900" loading="lazy" decoding="async">`;
-  if (!listId) {
+  if (!list) {
     return `
         <div class="pick pick--soon reveal" data-delay="${i}">
-          <span class="pick__card">${img}<span class="pick__name">${e(brand.name)}</span><span class="pick__soon">Čoskoro</span></span>
+          <span class="pick__card">${img}<span class="pick__name">${e(brand.name)}</span><span class="pick__soon">${e(TEXTS[market].signup.soon)}</span></span>
         </div>`;
   }
   return `
         <label class="pick reveal" data-delay="${i}">
-          <input type="checkbox" name="lists[]" value="${listId}" checked>
+          <input type="checkbox" name="lists[]" value="${list}" checked>
           <span class="pick__card">
             ${img}
             <span class="pick__name">${e(brand.name)}</span>
@@ -385,25 +404,24 @@ function pickCard([key, brand], i, samo) {
 }
 
 /** Odber e-mailom: na hlavnej stránke energeťáky, na /samo sirupy Zlatá studňa a Caprio. Rovnaký formulár, iné značky. */
-function signup({ samo = false } = {}) {
-  const items = Object.entries(samo ? SYRUP_BRANDS : BRANDS);
-  const active = items.filter(([k]) => Number(config.brevo.lists[k]) > 0);
-  const what = samo ? 'sirupy' : 'plechovky';
+function signup({ samo = false, market = 'sk' } = {}) {
+  const t = TEXTS[market].signup;
+  const brands = samo ? SYRUP_BRANDS : BRANDS;
+  const items = Object.entries(brands);
+  const what = samo ? t.syrups : t.cans;
   const head = `<header class="signup__head">
-      <h2 data-split>Chcem vedieť o akcii ako prvý</h2>
-      <p class="reveal">Vyber si ${what}. E-mail príde len vtedy, keď je niektorý z nich v letáku v zľave.</p>
+      <h2 data-split>${e(t.heading)}</h2>
+      <p class="reveal">${e(t.intro(what))}</p>
       <ol class="signup__steps reveal">
-        <li>Vyberieš ${what} a zadáš e-mail</li>
-        <li>Potvrdíš odkaz v e-maile</li>
-        <li>Príde správa, keď je akcia</li>
+        ${t.steps(what).map((step) => `<li>${e(step)}</li>`).join('\n        ')}
       </ol>
     </header>`;
   const picks = `<fieldset class="picks picks--${items.length}">
-        <legend class="sr-only">Značky</legend>${items.map((item, i) => pickCard(item, i, samo)).join('')}
+        <legend class="sr-only">${e(t.brands)}</legend>${items.map((item, i) => pickCard(item, i, market)).join('')}
       </fieldset>`;
-  if (!config.brevo.formUrl || !active.length) {
+  if (!hasSignup(brands, market)) {
     // Značky ukážeme aj bez odberu, nech je vidieť, čo sa chystá.
-    return `<section class="signup" id="odber">${head}<div class="signup__form">${picks}<p class="signup__soon reveal">Odber e-mailom spúšťame už čoskoro.</p></div></section>`;
+    return `<section class="signup" id="odber">${head}<div class="signup__form">${picks}<p class="signup__soon reveal">${e(t.notYet)}</p></div></section>`;
   }
   // Formulár sa odosiela priamo do Brevo, ktoré pošle potvrdzovací e-mail (double opt-in).
   return `
@@ -413,21 +431,21 @@ function signup({ samo = false } = {}) {
       ${picks}
       <div class="signup__fields reveal">
         <label class="email">
-          <span class="sr-only">Tvoj e-mail</span>
-          <input type="email" name="EMAIL" required maxlength="254" autocomplete="email" placeholder="tvoj@email.sk">
-          <button class="btn" type="submit">Prihlásiť odber ${ARROW}</button>
+          <span class="sr-only">${e(t.email)}</span>
+          <input type="email" name="EMAIL" required maxlength="254" autocomplete="email" placeholder="${e(t.placeholder)}">
+          <button class="btn" type="submit">${e(t.submit)} ${ARROW}</button>
         </label>
-        <label class="hp" aria-hidden="true">Nevypĺňaj<input type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off"></label>
-        <input type="hidden" name="locale" value="sk">
+        <label class="hp" aria-hidden="true">${e(t.honeypot)}<input type="text" name="email_address_check" value="" tabindex="-1" autocomplete="off"></label>
+        <input type="hidden" name="locale" value="${MARKETS[market].lang}">
         <label class="check">
           <input type="checkbox" name="OPT_IN" value="1" required>
-          <span>Súhlasím so spracovaním mojej e-mailovej adresy na zasielanie upozornení na akcie podľa <a href="/sukromie/" target="_blank">zásad ochrany súkromia</a>. Súhlas môžem kedykoľvek odvolať.</span>
+          <span>${t.consent}</span>
         </label>
         ${samo ? '' : `<label class="check">
           <input type="checkbox" required>
-          <span>Mám aspoň 18 rokov.</span>
+          <span>${e(t.adult)}</span>
         </label>`}
-        <p class="signup__hint">Pošleme ti potvrdzovací e-mail. Odber začne až po kliknutí na odkaz v ňom. Adresu za nás uchováva a e-maily odosiela služba Brevo.</p>
+        <p class="signup__hint">${e(t.hint)}</p>
       </div>
     </form>
   </section>`;
@@ -484,9 +502,10 @@ export function privacyPage() {
     <li>štatistiky doručenia e-mailov (napr. či bol e-mail doručený alebo otvorený), ktoré automaticky vytvára Brevo.</li>
   </ul>
   <p>Samotná stránka nepoužíva cookies, analytické ani reklamné nástroje a nevytvárame žiadne profily.</p>
+  <p>Či ti najprv ukážeme slovenské alebo české obchody, určí priamo tvoj prehliadač podľa nastaveného časového pásma a jazyka. Keď klikneš na vlajku, tvoj výber si prehliadač zapamätá (localStorage). Tieto údaje sa nikam neposielajú a zmažeš ich vymazaním údajov stránky v prehliadači.</p>
 
   <h2>3. Účel a právny základ</h2>
-  <p>Údaje spracúvame výlučne na zasielanie e-mailových upozornení na akcie energetických nápojov a sirupov Zlatá studňa a Caprio v obchodoch Kaufland, BILLA, Lidl a COOP Jednota. Právnym základom je tvoj súhlas podľa čl. 6 ods. 1 písm. a) nariadenia GDPR a § 13 ods. 1 písm. a) zákona č. 18/2018 Z. z. o ochrane osobných údajov. Zasielanie e-mailov na základe súhlasu je v súlade aj s § 116 zákona č. 452/2021 Z. z. o elektronických komunikáciách.</p>
+  <p>Údaje spracúvame výlučne na zasielanie e-mailových upozornení na akcie energetických nápojov a sirupov Zlatá studňa a Caprio v obchodoch Kaufland, BILLA, Lidl a COOP Jednota na Slovensku, prípadne v obchodoch Kaufland, BILLA, Lidl a Albert v Česku, ak si vyberieš české obchody. Právnym základom je tvoj súhlas podľa čl. 6 ods. 1 písm. a) nariadenia GDPR a § 13 ods. 1 písm. a) zákona č. 18/2018 Z. z. o ochrane osobných údajov. Zasielanie e-mailov na základe súhlasu je v súlade aj s § 116 zákona č. 452/2021 Z. z. o elektronických komunikáciách.</p>
   <p>Súhlas udeľuješ dvojstupňovo: zaškrtnutím políčka a potvrdením odkazu v e-maile (double opt-in). Služba je určená len osobám starším ako 18 rokov.</p>
 
   <h2>4. Kto ďalší má k údajom prístup</h2>
@@ -523,10 +542,10 @@ export function termsPage() {
   <p class="muted">Platné od 2. 11. 2026</p>
 
   <h2>1. O službe</h2>
-  <p>${e(config.siteName)} je bezplatný, nekomerčný a nezávislý projekt, ktorý informuje o akciách na energetické nápoje Monster, Red Bull, Hell a Semtex a na sirupy Zlatá studňa a Caprio v obchodoch Kaufland, BILLA, Lidl a COOP Jednota na Slovensku.</p>
+  <p>${e(config.siteName)} je bezplatný, nekomerčný a nezávislý projekt, ktorý informuje o akciách na energetické nápoje Monster, Red Bull, Hell a Semtex a na sirupy Zlatá studňa a Caprio v obchodoch Kaufland, BILLA, Lidl a COOP Jednota na Slovensku. Pri energetických nápojoch informuje aj o akciách v obchodoch Kaufland, BILLA, Lidl a Albert v Česku.</p>
 
   <h2>2. Nie sme oficiálna stránka</h2>
-  <p>Služba nie je prepojená so spoločnosťami Monster Energy Company, Red Bull GmbH, HELL ENERGY Magyarország Kft., výrobcami značiek Semtex, Zlatá studňa a Caprio, Kaufland Slovenská republika v.o.s., BILLA s.r.o., Lidl Slovenská republika, v.o.s. ani COOP Jednota Slovensko, spotrebné družstvo, nie je nimi sponzorovaná, podporovaná ani schválená. Uvedené názvy sú ochranné známky ich vlastníkov. Používame ich výlučne na pomenovanie produktov a obchodov, o ktorých informujeme, a ich logá ani grafiku nepoužívame na označenie tejto služby.</p>
+  <p>Služba nie je prepojená so spoločnosťami Monster Energy Company, Red Bull GmbH, HELL ENERGY Magyarország Kft., výrobcami značiek Semtex, Zlatá studňa a Caprio, Kaufland Slovenská republika v.o.s., BILLA s.r.o., Lidl Slovenská republika, v.o.s., COOP Jednota Slovensko, spotrebné družstvo, ani s českými spoločnosťami obchodov Kaufland, BILLA, Lidl a Albert, nie je nimi sponzorovaná, podporovaná ani schválená. Uvedené názvy sú ochranné známky ich vlastníkov. Používame ich výlučne na pomenovanie produktov a obchodov, o ktorých informujeme, a ich logá ani grafiku nepoužívame na označenie tejto služby.</p>
   <p>Pri akcii zobrazujeme fotografiu produktu, aby bolo jasné, o ktorý výrobok ide: pri Kauflande a Lidli fotografiu z ich verejnej ponuky, inak ilustračný obrázok (fotografiu bežnej plechovky alebo fľaše danej značky z verejnej ponuky obchodu alebo výrobcu), označený ako ilustračný. Fotografie plechoviek v úvode stránky sú z Wikimedia Commons pod licenciou CC BY-SA 4.0 s uvedením autora v pätičke. Z letákov inak uvádzame len stručné faktické údaje (názov produktu, cenu, platnosť) s odkazom na zdroj.</p>
 
   <h2>3. Ako zisťujeme akcie a ich presnosť</h2>

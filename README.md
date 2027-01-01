@@ -1,6 +1,6 @@
 # Akčná plechovka ⚡
 
-Statická stránka, ktorá 2× denne automaticky prečíta letáky Kauflandu, Billy, Lidla a COOP Jednoty a pošle e-mail odberateľom, keď sú **Monster, Red Bull, Hell alebo Semtex** v akcii. Na [/samo](https://energetaky.matusep.me/samo/) („Zľavy pre Samka“) ukazuje **sirupy Zlatá studňa a Caprio**, aj na ne sa dá prihlásiť odber e-mailom. Celé to beží zadarmo, bez servera:
+Statická stránka, ktorá 2× denne automaticky prečíta letáky Kauflandu, Billy, Lidla a COOP Jednoty a pošle e-mail odberateľom, keď sú **Monster, Red Bull, Hell alebo Semtex** v akcii. Na [/samo](https://energetaky.matusep.me/samo/) („Zľavy pre Samka“) ukazuje **sirupy Zlatá studňa a Caprio**, aj na ne sa dá prihlásiť odber e-mailom. Vlajkami v úvode sa dá prepnúť na **české obchody** ([/cz/](https://energetaky.matusep.me/cz/), po česky, len energeťáky). Celé to beží zadarmo, bez servera:
 
 | Čo | Kde |
 |---|---|
@@ -21,10 +21,20 @@ Statická stránka, ktorá 2× denne automaticky prečíta letáky Kauflandu, Bi
    - Keď sa zmení, čo sa z PDF letákov číta, zvýš `PDF_PARSER` v [src/check.js](src/check.js) a už prečítané letáky sa prečítajú znova.
    - **Tesco** sa nedá: jeho weby automatický prístup blokujú (HTTP 403 aj na robots.txt) a obchádzať to nebudeme.
    - Akcie, ktorým skončila platnosť, sa hneď zmažú.
+   - **České obchody** sú popísané nižšie.
 2. Pre nové akcie pošle cez Brevo kampaň na zoznam danej značky (Monster, Red Bull, Hell, Semtex, Zlatá studňa, Caprio).
 3. Uloží `data/` do repozitára a nasadí stránku z `dist/` na GitHub Pages.
 
 Po pushnutí kódu alebo zmene `data/hidden.json` sa stránka len znova zostaví, bez kontroly a bez e-mailov. Kontrolu hneď spustíš v záložke **Actions → Kontrola letákov a stránka → Run workflow**.
+
+### České obchody
+
+- Nastavenie trhov je v [src/markets.js](src/markets.js), texty oboch jazykov v [src/texts.js](src/texts.js). Česká akcia má v `data/deals.json` pole `"market": "cz"`.
+- **Kaufland a Lidl** sa čítajú rovnako ako slovenské, len z českých webov.
+- **BILLA a Albert** ([src/sources/czLeaflets.js](src/sources/czLeaflets.js)) majú letáky v PDF. Cena sa berie, len ak sedí s jednotkovou cenou a objemom („1 l = 65,80 Kč“ × 0,5 l). Albert má zvlášť leták pre supermarkety a hypermarkety; ak je akcia len v jednom, je to pri nej napísané.
+- **Nečíta sa:** Tesco (HTTP 403), Globus (robots.txt zakazuje letáky) a Penny (leták nemá ceny v použiteľnej podobe).
+- **Ktorý trh sa ukáže:** kto klikol na vlajku, tomu si výber zapamätá prehliadač (`localStorage`). Inak rozhodne časové pásmo a jazyk prehliadača ([public/app.js](public/app.js), `pickMarket`): Česko → `/cz/`, všetci ostatní → slovenské obchody. IP adresa sa nezisťuje, GitHub Pages to nevie a cudzej službe ju neposielame.
+- **Odber e-mailom pre české obchody** je pripravený, ale vypnutý. Zapneš ho takto: v Brevo vytvor štyri nové zoznamy (Monster CZ, Red Bull CZ, Hell CZ, Semtex CZ), povoľ ich vo formulári a ich ID doplň v [site.config.json](site.config.json) do `cz-monster`, `cz-redbull`, `cz-hell`, `cz-semtex`. Kým sú tam nuly, stránka ukazuje „Již brzy“ a o českých akciách sa nič neposiela.
 
 ### Noví odberatelia
 

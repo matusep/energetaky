@@ -5,6 +5,7 @@ import { fetchKaufland } from './sources/kaufland.js';
 import { fetchBilla } from './sources/billa.js';
 import { fetchLidl } from './sources/lidl.js';
 import { fetchCoop } from './sources/coop.js';
+import { fetchBillaCz, fetchAlbert } from './sources/czLeaflets.js';
 import { isTracked, listKey } from './brands.js';
 import { sendDealCampaigns } from './brevo.js';
 import { build } from './build.js';
@@ -55,6 +56,20 @@ report.coop = await runSource(async () => {
   state.coopPdfs = read;
   return found; // null = žiadny nový leták
 });
+
+// České obchody (len energeťáky). Chyba v nich slovenskú kontrolu nezastaví.
+state.cz ??= {};
+const czLeaflets = (key, fetchLeaflets) => async () => {
+  const { read, deals: found } = await fetchLeaflets({ done: reparse ? [] : (state.cz[key] ?? []) });
+  state.cz[key] = read;
+  return found; // null = žiadny nový leták
+};
+report.cz = {
+  kaufland: await runSource(() => fetchKaufland('cz')),
+  billa: await runSource(czLeaflets('billa', fetchBillaCz)),
+  lidl: await runSource(() => fetchLidl('cz')),
+  albert: await runSource(czLeaflets('albert', fetchAlbert)),
+};
 state.pdfParser = PDF_PARSER;
 
 // Akcie z predošlých letákov, ktoré už neplatia (alebo ich už nesledujeme, napr. hračka „Monster Truck“), mažeme hneď.
@@ -68,8 +83,9 @@ for (const [id, d] of deals) {
 
 report.images = await syncImages(deals.values());
 
-// E-maily idú o energeťákoch aj o sledovaných sirupoch (každá značka má svoj zoznam v Brevo).
-const pending = [...deals.values()].filter((d) => !d.notifiedAt && !hidden.has(d.id) && isTracked(d) && listKey(d) !== 'sirup');
+// E-maily idú o energeťákoch aj o sledovaných sirupoch (každá značka má svoj zoznam v Brevo, české obchody vlastný).
+// Akcie bez nastaveného zoznamu (zatiaľ české) sa nepočítajú, inak by pozastavili aj e-maily o slovenských.
+const pending = [...deals.values()].filter((d) => !d.notifiedAt && !hidden.has(d.id) && isTracked(d) && Number(config.brevo.lists[listKey(d)]) > 0);
 if (!config.notify) report.notify = 'vypnuté v site.config.json';
 else if (!pending.length) report.notify = 'nič nové';
 else if (pending.length > MAX_AUTO_NOTIFY) report.notify = `pozastavené – ${pending.length} nových akcií naraz, skontroluj ich`;

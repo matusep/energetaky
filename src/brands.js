@@ -1,3 +1,5 @@
+import { marketOf } from './markets.js';
+
 // Sledované značky. Regulárne výrazy sú prísne, aby napr. „Hellmann´s“ nebol Hell.
 export const BRANDS = {
   monster: { name: 'Monster', re: /\bmonster\b/i },
@@ -7,7 +9,7 @@ export const BRANDS = {
 };
 
 // Tovar so značkou v názve, ktorý nie je nápoj („Lupilo Monster Truck, 2 diely v balení“ a pod.).
-const NOT_DRINK = /\btruck|hračk|autíč|\bauto\b|lupil|puzzle|lego|plyš|figúrk|pohár|hrnč|tričk|mikin|čiapk|batoh|nálepk|vankúš|ponožk|dielo?y? v balení/i;
+const NOT_DRINK = /\btruck|hračk|autíč|\bauto\b|lupil|puzzle|lego|plyš|figúrk|pohár|hrnč|tričk|mikin|čiapk|batoh|nálepk|vankúš|ponožk|dielo?y? v balení|capri-?sun|hadřík/i;
 
 export function detectBrand(text) {
   if (NOT_DRINK.test(text)) return null;
@@ -45,14 +47,24 @@ export function isTracked(deal) {
   return Boolean(BRANDS[deal.brand]) && BRANDS[deal.brand].re.test(deal.product) && !NOT_DRINK.test(deal.product);
 }
 
-/** Všetky položky, na ktoré sa dá prihlásiť odber: energeťáky aj sledované sirupy. Kľúč = kľúč zoznamu v Brevo. */
+/** Kľúč zoznamu v Brevo pre značku na danom trhu: „redbull“, pre české obchody „cz-redbull“. */
+export const listId = (key, market = 'sk') => (market === 'sk' ? key : `${market}-${key}`);
+
+/**
+ * Všetky položky, na ktoré sa dá prihlásiť odber: energeťáky (slovenské aj české obchody zvlášť) a sledované sirupy.
+ * Kľúč = kľúč zoznamu v Brevo.
+ */
 export const LISTS = {
   ...BRANDS,
   ...SYRUP_BRANDS,
+  ...Object.fromEntries(Object.entries(BRANDS).map(([key, brand]) => [listId(key, 'cz'), { ...brand, market: 'cz' }])),
 };
 
-/** Kľúč zoznamu/fotky akcie: „redbull“, „semtex“, „caprio“, „zlatastudna“; pri inom sirupe „sirup“. */
-export const listKey = (deal) => (isSyrup(deal) ? (syrupKind(deal.product) ?? SYRUP) : deal.brand);
+/** Kľúč produktu a jeho fotky: „redbull“, „semtex“, „caprio“, „zlatastudna“; pri inom sirupe „sirup“. */
+export const productKey = (deal) => (isSyrup(deal) ? (syrupKind(deal.product) ?? SYRUP) : deal.brand);
+
+/** Kľúč zoznamu odberateľov, ktorým akcia patrí. České akcie majú vlastné zoznamy, aby nechodili slovenským odberateľom. */
+export const listKey = (deal) => listId(productKey(deal), marketOf(deal));
 
 /** Meno na zobrazenie: „Red Bull“, „Caprio“ alebo prvá časť názvu produktu. */
-export const productName = (deal) => LISTS[listKey(deal)]?.name ?? deal.product.split(', ')[0];
+export const productName = (deal) => LISTS[productKey(deal)]?.name ?? deal.product.split(', ')[0];

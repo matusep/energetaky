@@ -9,6 +9,7 @@ export const STORES = {
   billa: 'BILLA',
   lidl: 'Lidl',
   coop: 'COOP Jednota',
+  albert: 'Albert',
 };
 
 export const brevoApiKey = process.env.BREVO_API_KEY || '';

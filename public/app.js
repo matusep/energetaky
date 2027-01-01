@@ -3,7 +3,56 @@
   const root = document.documentElement;
   root.classList.add('js');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const euro = new Intl.NumberFormat('sk-SK', { style: 'currency', currency: 'EUR' });
+  const czech = root.lang === 'cs'; // stránka /cz/
+  const locale = czech ? 'cs-CZ' : 'sk-SK';
+  const money = new Intl.NumberFormat(locale, { style: 'currency', currency: czech ? 'CZK' : 'EUR' });
+  const T = czech
+    ? {
+        today: 'dnes', yesterday: 'včera', at: ' ', over: 'Akce skončila', startsTomorrow: 'Začíná zítra', starts: 'Začíná', lastDay: 'Dnes poslední den',
+        tomorrow: 'Končí zítra', still: 'Ještě', few: 'dny', answerOver: 'Akce skončila.', recheck: ' Letáky brzy znovu zkontrolujeme.',
+      }
+    : {
+        today: 'dnes', yesterday: 'včera', at: ' o ', over: 'Akcia skončila', startsTomorrow: 'Začína zajtra', starts: 'Začína', lastDay: 'Dnes posledný deň',
+        tomorrow: 'Končí zajtra', still: 'Ešte', few: 'dni', answerOver: 'Akcia skončila.', recheck: ' Letáky čoskoro znova skontrolujeme.',
+      };
+
+  /**
+   * Slovenské alebo české obchody. Klik na vlajku (?trh=cz) si prehliadač zapamätá. Kto ešte neklikol, tomu úvodnú
+   * stránku vyberieme podľa časového pásma a jazyka prehliadača. Nikam sa nič neposiela, polohu ani IP nezisťujeme.
+   */
+  function pickMarket() {
+    const url = new URL(location.href);
+    const chosen = url.searchParams.get('trh');
+    if (chosen === 'sk' || chosen === 'cz') {
+      try {
+        localStorage.setItem('trh', chosen);
+        url.searchParams.delete('trh');
+        history.replaceState(null, '', url);
+      } catch {
+        // Bez úložiska necháme výber v adrese, aby platil aj po obnovení stránky.
+      }
+      return;
+    }
+    if (url.pathname !== '/') return; // priamy odkaz na /cz/ alebo podstránku necháme tak
+    let saved = null;
+    try {
+      saved = localStorage.getItem('trh');
+    } catch {
+      // úložisko je zakázané
+    }
+    if ((saved ?? guessMarket()) === 'cz') location.replace(`/cz/${url.search}${url.hash}`);
+  }
+
+  function guessMarket() {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const language = navigator.languages.map((l) => l.slice(0, 2).toLowerCase()).find((l) => l === 'cs' || l === 'sk');
+    if (zone === 'Europe/Bratislava') return 'sk';
+    // Niektoré systémy hlásia aj na Slovensku pásmo Prahy, preto slovenčina v prehliadači znamená slovenské obchody.
+    if (zone === 'Europe/Prague') return language === 'sk' ? 'sk' : 'cz';
+    return language === 'cs' ? 'cz' : 'sk';
+  }
+
+  pickMarket();
 
   /** Nadpis rozdelíme na slová, aby sa mohli vysúvať jedno po druhom. */
   function split(el) {
@@ -32,10 +81,10 @@
     const frame = (now) => {
       const t = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - t, 4);
-      el.textContent = euro.format(Math.round(from + (to - from) * eased) / 100);
+      el.textContent = money.format(Math.round(from + (to - from) * eased) / 100);
       if (t < 1) requestAnimationFrame(frame);
     };
-    el.textContent = euro.format(from / 100);
+    el.textContent = money.format(from / 100);
     requestAnimationFrame(frame);
   }
 
@@ -69,9 +118,9 @@
     if (Number.isNaN(d.getTime())) return;
     const midnight = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
     const days = Math.round((midnight(new Date()) - midnight(d)) / 86_400_000);
-    const day = days === 0 ? 'dnes' : days === 1 ? 'včera' : d.toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric' });
-    el.title = d.toLocaleString('sk-SK');
-    el.textContent = `${day} o ${d.toLocaleTimeString('sk-SK', { hour: 'numeric', minute: '2-digit' })}`;
+    const day = days === 0 ? T.today : days === 1 ? T.yesterday : d.toLocaleDateString(locale, { day: 'numeric', month: 'numeric' });
+    el.title = d.toLocaleString(locale);
+    el.textContent = `${day}${T.at}${d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })}`;
   }
 
   const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bratislava' });
@@ -86,26 +135,26 @@
     const { from, to } = el.dataset;
     const now = today();
     if (to < now) {
-      el.textContent = 'Akcia skončila';
+      el.textContent = T.over;
       el.closest('.deal').classList.add('deal--over');
       return;
     }
     if (from > now) {
-      el.textContent = daysBetween(now, from) === 1 ? 'Začína zajtra' : `Začína ${shortDate(from)}`;
+      el.textContent = daysBetween(now, from) === 1 ? T.startsTomorrow : `${T.starts} ${shortDate(from)}`;
       return;
     }
     const days = daysBetween(now, to);
     const until = `do ${shortDate(to)}`;
-    if (days === 0) el.textContent = 'Dnes posledný deň';
-    else if (days === 1) el.textContent = `Končí zajtra · ${until}`;
-    else el.textContent = `Ešte ${days} ${days < 5 ? 'dni' : 'dní'} · ${until}`;
+    if (days === 0) el.textContent = T.lastDay;
+    else if (days === 1) el.textContent = `${T.tomorrow} · ${until}`;
+    else el.textContent = `${T.still} ${days} ${days < 5 ? T.few : 'dní'} · ${until}`;
   }
 
   /** Akcia z úvodu mohla od poslednej kontroly skončiť. */
   function heroAnswer(el) {
     if (el.dataset.validTo >= today()) return;
-    el.querySelector('strong').textContent = 'Akcia skončila.';
-    el.lastChild.textContent = ' Letáky čoskoro znova skontrolujeme.';
+    el.querySelector('strong').textContent = T.answerOver;
+    el.lastChild.textContent = T.recheck;
   }
 
   /**
