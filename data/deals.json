@@ -1,21 +1,5 @@
 [
   {
-    "id": "kaufland:20261227000000.00134091.SK.1020.0000019398",
-    "store": "kaufland",
-    "brand": "monster",
-    "product": "Monster Energetický nápoj, 0,5 l",
-    "priceCents": 129,
-    "regularPriceCents": 165,
-    "validFrom": "2026-12-27",
-    "validTo": "2026-12-31",
-    "note": "+ záloha za obal",
-    "sourceUrl": "https://predajne.kaufland.sk/aktualna-ponuka/letak.html",
-    "imageUrl": "https://kaufland.media.schwarz/is/image/schwarz/00134091_P",
-    "firstSeen": "2026-12-23T05:54:16.565Z",
-    "notifiedAt": "2026-12-23T05:54:16.565Z",
-    "image": "kaufland-20261227000000-00134091-SK-1020-0000019398.jpg"
-  },
-  {
     "id": "billa:ca07a8df5c:13:redbull:179",
     "store": "billa",
     "brand": "redbull",
