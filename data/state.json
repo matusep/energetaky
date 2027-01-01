@@ -1,7 +1,7 @@
 {
   "billaPdf": "https://view.publitas.com/64070/3626886/pdfs/c2e4a788-fbd5-4b3b-b2cb-363b790516de.pdf",
   "lastCheck": {
-    "at": "2027-01-01T19:46:59.777Z",
+    "at": "2027-01-01T20:50:30.074Z",
     "kaufland": {
       "ok": true,
       "found": 1,
@@ -20,9 +20,30 @@
       "ok": true,
       "skipped": true
     },
+    "cz": {
+      "kaufland": {
+        "ok": true,
+        "found": 3,
+        "added": 3
+      },
+      "billa": {
+        "ok": true,
+        "found": 1,
+        "added": 1
+      },
+      "lidl": {
+        "ok": true,
+        "found": 0,
+        "added": 0
+      },
+      "albert": {
+        "ok": false,
+        "error": "www.albert.cz vyžaduje overenie (CAPTCHA) – automatické sťahovanie zastavené"
+      }
+    },
     "removed": 0,
     "images": {
-      "downloaded": 0,
+      "downloaded": 3,
       "removed": 0,
       "failed": 0
     },
@@ -43,5 +64,11 @@
     "https://indd.adobe.com/view/publication/ae009f54-c594-4140-90a0-1e692b97350c/1/publication-web-resources/pdf/IN127_nahratepdf.pdf",
     "https://indd.adobe.com/view/publication/fee4dd44-3a71-42b8-8e5f-14460b10efbe/1/publication-web-resources/pdf/IN0127_online_interaktivny.pdf"
   ],
-  "pdfParser": 4
+  "pdfParser": 4,
+  "cz": {
+    "billa": [
+      "https://view.publitas.com/64069/3641462/pdfs/3b56e3ea-bce3-4ae2-9cf5-7f6c5e479d42.pdf",
+      "https://view.publitas.com/64069/3641465/pdfs/03068983-17e1-48d1-8061-f93af21e78dc.pdf"
+    ]
+  }
 }
