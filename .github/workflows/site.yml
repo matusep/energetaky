@@ -23,10 +23,10 @@ concurrency:
 jobs:
   site:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
 
@@ -59,9 +59,38 @@ jobs:
             git push
           fi
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/configure-pages@v6
+
+      - name: Nahratie stránky
+        id: upload
+        continue-on-error: true
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
-      - id: deploy
-        uses: actions/deploy-pages@v4
+
+      - name: Zverejnenie stránky
+        id: deploy
+        if: steps.upload.outcome == 'success'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      # GitHub občas nahraný balík so stránkou nenájde („No artifacts named github-pages“).
+      # Vtedy sa po minúte nahrá znova pod iným názvom (dva rovnaké by druhý pokus zhodili) a zverejní sa ten.
+      # Keď zlyhá aj druhý pokus, beh skončí chybou.
+      - name: Počkanie pred druhým pokusom
+        if: steps.deploy.outcome != 'success'
+        run: sleep 60
+
+      - name: Nahratie stránky (druhý pokus)
+        if: steps.deploy.outcome != 'success'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-2
+          path: dist
+
+      - name: Zverejnenie stránky (druhý pokus)
+        id: deploy2
+        if: steps.deploy.outcome != 'success'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-2
