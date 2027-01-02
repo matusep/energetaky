@@ -1,7 +1,7 @@
 {
   "billaPdf": "https://view.publitas.com/64070/3626886/pdfs/c2e4a788-fbd5-4b3b-b2cb-363b790516de.pdf",
   "lastCheck": {
-    "at": "2027-01-01T20:50:30.074Z",
+    "at": "2027-01-02T05:59:56.904Z",
     "kaufland": {
       "ok": true,
       "found": 1,
@@ -24,12 +24,11 @@
       "kaufland": {
         "ok": true,
         "found": 3,
-        "added": 3
+        "added": 0
       },
       "billa": {
         "ok": true,
-        "found": 1,
-        "added": 1
+        "skipped": true
       },
       "lidl": {
         "ok": true,
@@ -43,7 +42,7 @@
     },
     "removed": 0,
     "images": {
-      "downloaded": 3,
+      "downloaded": 0,
       "removed": 0,
       "failed": 0
     },
